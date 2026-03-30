@@ -1,7 +1,6 @@
 package br.com.luisfelipe.loadbalancer.core;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.Socket;
 
@@ -14,27 +13,37 @@ public class ClientHandler implements Runnable {
 
    @Override
    public void run() {
-      try {
+      try (Socket backendSocket = new Socket("localhost", 8081)){
 
-         System.out.println("You are being received by thread: " + Thread.currentThread().getName() + "\n");
-         int portSocketId = socket.getPort();
-         System.out.println("The client that are being processed is: " + portSocketId + "\n");
-         // 1. prepare the socket to read the data from a client
-         BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+         System.out.println("Proxy (Thread " + Thread.currentThread().getName() + ") recebendo cliente...");
 
-         // Read the http request line by line
-         String line;
-         while ((line = in.readLine()) != null && !line.isEmpty()) {
-            // Print the true request on the terminal
-            System.out.println(line);
-         }
+        // Prepare the in/out connection from client
+        InputStream clientIn = socket.getInputStream();
+        OutputStream clientOut = socket.getOutputStream();
+        
+        // Prepare the in/out connection from backendserver
+        InputStream backendIn = backendSocket.getInputStream();
+        OutputStream backendOut = backendSocket.getOutputStream();
 
-         // 2. Prepare the socket to write an answer to the client
-         // If we dont answer the client will refresh forever
-         OutputStream out = socket.getOutputStream();
-         String httpResponse = "HTTP/1.1 200 OK\r\n\r\nHello World From the Server!";
-         out.write(httpResponse.getBytes("UTF-8"));
-         socket.close();
+        // create our bucket from bytes
+        byte[] buffer = new byte[4096];
+        int bytesLidos;
+
+        // Read bytes from clientIn and write it on backendOut
+        bytesLidos = clientIn.read(buffer);
+        if (bytesLidos > 0) {
+            backendOut.write(buffer, 0, bytesLidos);
+            backendOut.flush();
+        }
+
+        // Read what backendServer answered
+        while ((bytesLidos = backendIn.read(buffer)) != -1) {
+            clientOut.write(buffer, 0, bytesLidos);
+            clientOut.flush();
+        }
+
+        backendSocket.close();
+        socket.close();
 
       } catch (Exception e) {
          e.printStackTrace();
