@@ -6,14 +6,16 @@ import java.net.Socket;
 
 public class ClientHandler implements Runnable {
    private Socket socket;
+   private int backendPort;
 
-   public ClientHandler(Socket socket) {
+   public ClientHandler(Socket socket, int backendPort) {
       this.socket = socket;
+      this.backendPort = backendPort;
    }
 
    @Override
    public void run() {
-      try (Socket backendSocket = new Socket("localhost", 8081)){
+      try (Socket backendSocket = new Socket("localhost", this.backendPort)){
 
          System.out.println("Proxy (Thread " + Thread.currentThread().getName() + ") recebendo cliente...");
 

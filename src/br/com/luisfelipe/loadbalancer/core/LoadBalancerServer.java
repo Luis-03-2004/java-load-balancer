@@ -1,7 +1,9 @@
 package br.com.luisfelipe.loadbalancer.core;
 
-import java.net.ServerSocket; // accumulates the letters and allows us to read the entire line
-import java.net.Socket; // read bytes (0,1) and convert it to char
+import br.com.luisfelipe.loadbalancer.strategy.LoadBalanceStrategy; // accumulates the letters and allows us to read the entire line
+import java.net.ServerSocket; // read bytes (0,1) and convert it to char
+import java.net.Socket;
+import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -9,11 +11,13 @@ public class LoadBalancerServer {
     private int port;
     private int maxThread;
     private ExecutorService threadManager;
+    private LoadBalanceStrategy strategy;
 
-    public LoadBalancerServer(int port, int maxThread) {
+    public LoadBalancerServer(int port, int maxThread,ArrayList<Integer>ports, LoadBalanceStrategy strategy) {
         this.port = port;
         this.maxThread = maxThread;
         threadManager = Executors.newFixedThreadPool(maxThread);
+        this.strategy = strategy;
     }
 
     public void start() {
@@ -25,7 +29,8 @@ public class LoadBalancerServer {
                 Socket clientSocket = serverSocket.accept();
                 System.out.println("\n--- New connection received by " + clientSocket.getInetAddress() + " ---");
                 // send the work to read the request and send an answer to a thread
-                ClientHandler clienthandler = new ClientHandler(clientSocket);
+                int choosedPort = this.strategy.getNextPort();
+                ClientHandler clienthandler = new ClientHandler(clientSocket,choosedPort);
                 threadManager.execute(clienthandler);
 
             }

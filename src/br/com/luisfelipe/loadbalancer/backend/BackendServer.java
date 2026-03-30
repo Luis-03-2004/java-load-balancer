@@ -32,7 +32,9 @@ public class BackendServer implements Runnable {
                 // 2. Prepare the socket to write an answer to the client
                 // If we dont answer the client will refresh forever
                 OutputStream out = socket.getOutputStream();
-                String httpResponse = "HTTP/1.1 200 OK\r\n\r\n<h1>Ola! Voce chegou no Backend da porta " + this.port + "</h1>";                out.write(httpResponse.getBytes("UTF-8"));
+                String httpResponse = "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n<h1>Ola! Voce chegou no Backend da porta " + this.port + "</h1>";
+                out.write(httpResponse.getBytes("UTF-8"));
+                out.flush();
                 socket.close();
             }
         } catch (Exception e) {
